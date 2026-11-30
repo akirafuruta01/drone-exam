@@ -25,6 +25,7 @@ main に取り込まれると、GitHub Actions が自動でビルドして GitHu
 
 - 公開先：https://akirafuruta01.github.io/drone-exam/
 - 初回だけ、リポジトリの Settings → Pages → Source を「GitHub Actions」にしておく
+- Cloudflare Pages でも公開できる：ビルドコマンド `npm run build`、出力先 `dist`、環境変数 `BASE_PATH=/`
 
 ## ポッドキャスト（難しい問題だけ）
 
