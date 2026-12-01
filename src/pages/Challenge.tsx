@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, PenLine, XCircle } from "lucide-react";
+import { PenLine } from "lucide-react";
 import data from "../data/challenge.json";
 import { randomAnim } from "../lib/anim";
 import { BACKGROUNDS, usePageBackground } from "../lib/background";
 import { judgeWritten } from "../lib/judge";
 import { shuffle } from "../lib/questions";
 import { AutoAdvanceBanner, QuitButton, useAutoAdvance } from "../lib/AutoAdvance";
+import { Verdict } from "../lib/Verdict";
 
 interface WriteItem {
   id: string;
@@ -111,7 +112,9 @@ export default function Challenge({ onExit }: { onExit: () => void }) {
           ) : (
             <p className="font-semibold leading-relaxed">
               {it.text.split("【　】")[0]}
-              <span className="mx-1 inline-block min-w-16 rounded border-b-4 border-blue-500 bg-blue-50 px-2 text-center text-blue-700">
+              <span
+                className={`mx-1 inline-block min-w-16 rounded px-2 text-center ${result ? (result.ok ? "border-4 border-green-600 bg-green-50 text-green-800" : "border-4 border-red-600 bg-red-50 text-red-800") : "border-b-4 border-blue-500 bg-blue-50 text-blue-700"}`}
+              >
                 {result ? it.choices[it.answerIndex] : "？"}
               </span>
               {it.text.split("【　】")[1]}
@@ -170,9 +173,7 @@ export default function Challenge({ onExit }: { onExit: () => void }) {
 
         {result && (
           <div className="space-y-3 rounded-lg bg-white p-5 shadow-sm">
-            <div className={`flex items-center gap-2 text-lg font-bold ${result.ok ? "text-green-600" : "text-red-600"}`}>
-              {result.ok ? <CheckCircle2 /> : <XCircle />} {result.ok ? "正解" : "不正解"}
-            </div>
+            <Verdict ok={result.ok} />
             <p className="text-sm">
               あなたの答え：<b>{result.given}</b>
               <br />

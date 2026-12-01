@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Star, XCircle } from "lucide-react";
+import { Star } from "lucide-react";
 import { choiceOrder, shuffle } from "../lib/questions";
 import { recordAnswer, toggleBookmark, type Store } from "../lib/storage";
 import { categoryName, type Question } from "../lib/types";
@@ -11,6 +11,7 @@ import Podcast from "../lib/Podcast";
 import { worded } from "../lib/wording";
 import { randomAnim } from "../lib/anim";
 import { AutoAdvanceBanner, QuitButton, useAutoAdvance } from "../lib/AutoAdvance";
+import { ChoiceTag, choiceFrame, Verdict } from "../lib/Verdict";
 
 interface Props {
   title: string;
@@ -127,20 +128,21 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
 
       {!answered && <AnswerInput key={i} q={q} order={order} mode={mode} onAnswer={choose} />}
 
+      {answered && <Verdict ok={ok} />}
+
       <div className={answered ? "space-y-2" : "hidden"}>
         {order.map((orig, n) => {
-          let style = "border-slate-200 bg-white hover:border-blue-400";
-          if (answered && orig === q.answerIndex) style = "border-green-500 bg-green-50";
-          else if (answered && orig === picked) style = "border-red-500 bg-red-50";
+          const style = choiceFrame(orig === q.answerIndex, orig === picked);
           return (
             <button
               key={orig}
               onClick={() => choose(orig)}
               disabled={answered}
-              className={`flex w-full gap-3 rounded-lg border-2 p-4 text-left ${style}`}
+              className={`flex w-full gap-3 rounded-lg p-4 text-left ${style}`}
             >
               <span className="font-bold text-blue-900">{n + 1}</span>
               <span>
+                {answered && <ChoiceTag isCorrect={orig === q.answerIndex} isPicked={orig === picked} />}
                 {q.choices[orig]}
                 {answered && <ChoiceNote q={q} orig={orig} />}
               </span>
@@ -151,9 +153,6 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
 
       {answered && (
         <div className="space-y-3 rounded-lg bg-white p-5 shadow-sm">
-          <div className={`flex items-center gap-2 text-lg font-bold ${ok ? "text-green-600" : "text-red-600"}`}>
-            {ok ? <CheckCircle2 /> : <XCircle />} {ok ? "正解" : "不正解"}
-          </div>
           <p className="leading-relaxed">{q.explanation}</p>
           <p className="text-sm text-slate-500">参照：{q.reference}</p>
               <Podcast q={q} />
