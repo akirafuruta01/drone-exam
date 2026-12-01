@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { CheckCircle2, Clock, Flag, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { Clock, Flag } from "lucide-react";
 import { findQuestion } from "../lib/questions";
 import type { ExamState, Store } from "../lib/storage";
 import { categoryName } from "../lib/types";
@@ -11,15 +11,18 @@ import Podcast from "../lib/Podcast";
 import { useAltFor, variationSeed, worded } from "../lib/wording";
 import { PODCAST_EVENT } from "../lib/Podcast";
 import { randomAnim } from "../lib/anim";
+import { QuitButton } from "../lib/AutoAdvance";
+import { ChoiceTag, choiceFrame, Verdict } from "../lib/Verdict";
 
 interface Props {
   store: Store;
   setStore: Dispatch<SetStateAction<Store>>;
   onFinish: (exam: ExamState) => void;
+  onQuit: () => void;
 }
 
 
-export default function Exam({ store, setStore, onFinish }: Props) {
+export default function Exam({ store, setStore, onFinish, onQuit }: Props) {
   const exam = store.exam!;
   const [now, setNow] = useState(Date.now());
   const paused = !!exam.pausedAt;
@@ -70,9 +73,46 @@ export default function Exam({ store, setStore, onFinish }: Props) {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [exam.current]);
-  const anim = useMemo(() => randomAnim(), [exam.current]);
+  // すぐ解説を出す設定のときだけ、不正解だった問題から移ったらページをめくる動きにする
+  const prevIndex = useRef(exam.current);
+  const anim = useMemo(() => {
+    const prev = prevIndex.current;
+    prevIndex.current = exam.current;
+    const prevQ = prev !== exam.current ? findQuestion(exam.items[prev].id) : undefined;
+    const wrong =
+      !!prevQ && store.settings.examInstantFeedback && exam.answers[prev] !== null && exam.answers[prev] !== prevQ.answerIndex;
+    return randomAnim(wrong);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exam.current]);
 
   const choose = (orig: number) => update({ answers: answers.map((a, k) => (k === current ? orig : a)) });
+
+  // 全問に答えたら、数秒後に自動で採点する（「見直し」の印がある場合や、再生中・「止める」を押した場合は進まない）
+  const allAnswered = unanswered === 0;
+  const flagged = flags.some(Boolean);
+  const [hold, setHold] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const latest = useRef(exam);
+  latest.current = exam;
+  const autoGo = allAnswered && !flagged && !paused && !hold;
+  useEffect(() => {
+    if (!autoGo) {
+      setCountdown(null);
+      return;
+    }
+    let n = store.settings.examInstantFeedback ? 5 : 3;
+    setCountdown(n);
+    const t = window.setInterval(() => {
+      n -= 1;
+      setCountdown(n);
+      if (n <= 0) {
+        window.clearInterval(t);
+        onFinish(latest.current);
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoGo]);
 
   const finish = () => {
     const msg = unanswered
@@ -91,10 +131,39 @@ export default function Exam({ store, setStore, onFinish }: Props) {
           <Clock size={20} /> 残り {mm}:{ss}
           {paused && <span className="ml-1 rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">⏸ 再生中は停止</span>}
         </span>
-        <button onClick={finish} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white">
-          採点する
-        </button>
+        <div className="flex gap-2">
+          <QuitButton
+            label="中断"
+            onClick={() => {
+              if (window.confirm("試験を中断してトップへ戻りますか？（トップの「続きから再開」で戻れます）")) onQuit();
+            }}
+          />
+          <button onClick={finish} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white">
+            採点する
+          </button>
+        </div>
       </div>
+
+      {allAnswered && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border-2 border-green-500 bg-green-50 p-3 text-sm" role="status">
+          <span className="font-bold text-green-800">
+            {countdown !== null
+              ? `全問回答しました。${countdown}秒後に採点します`
+              : flagged
+                ? "全問回答しました。「見直し」の印がある問題を確認して、採点してください"
+                : "全問回答しました。準備ができたら採点してください"}
+          </span>
+          {countdown !== null ? (
+            <button onClick={() => setHold(true)} className="shrink-0 rounded-md border border-green-700 px-3 py-1.5 font-bold text-green-800">
+              解説を読む（止める）
+            </button>
+          ) : (
+            <button onClick={() => onFinish(exam)} className="shrink-0 rounded-md bg-green-700 px-3 py-1.5 font-bold text-white">
+              採点する
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="gap-6 md:flex">
         <div key={current} className={`flex-1 space-y-4 ${anim}`}>
@@ -118,16 +187,17 @@ export default function Exam({ store, setStore, onFinish }: Props) {
             <AnswerInput key={current} q={q} order={order} mode={mode} onAnswer={choose} />
           )}
 
+          {shown && <Verdict ok={ok} />}
+
           <div className={instant && !shown ? "hidden" : "space-y-2"}>
             {order.map((orig, n) => {
               const sel = answers[current] === orig;
-              let style = sel ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white";
-              if (shown && orig === q.answerIndex) style = "border-green-500 bg-green-50";
-              else if (shown && sel) style = "border-red-500 bg-red-50";
+              let style = sel ? "border-2 border-blue-600 bg-blue-50" : "border-2 border-slate-200 bg-white";
+              if (shown) style = choiceFrame(orig === q.answerIndex, sel);
               return (
                 <label
                   key={orig}
-                  className={`flex gap-3 rounded-lg border-2 p-4 ${shown ? "" : "cursor-pointer"} ${style}`}
+                  className={`flex gap-3 rounded-lg p-4 ${shown ? "" : "cursor-pointer"} ${style}`}
                 >
                   <input
                     type="radio"
@@ -139,6 +209,7 @@ export default function Exam({ store, setStore, onFinish }: Props) {
                   />
                   <span className="font-bold text-blue-900">{n + 1}</span>
                   <span>
+                    {shown && <ChoiceTag isCorrect={orig === q.answerIndex} isPicked={sel} />}
                     {q.choices[orig]}
                     {shown && <ChoiceNote q={q} orig={orig} />}
                   </span>
@@ -149,9 +220,6 @@ export default function Exam({ store, setStore, onFinish }: Props) {
 
           {shown && (
             <div className="space-y-2 rounded-lg bg-white p-4 shadow-sm">
-              <div className={`flex items-center gap-2 font-bold ${ok ? "text-green-600" : "text-red-600"}`}>
-                {ok ? <CheckCircle2 size={20} /> : <XCircle size={20} />} {ok ? "正解" : "不正解"}
-              </div>
               <p className="text-sm leading-relaxed">{q.explanation}</p>
               <p className="text-xs text-slate-500">参照：{q.reference}</p>
               <Podcast q={q} />

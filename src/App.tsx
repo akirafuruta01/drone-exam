@@ -98,7 +98,7 @@ export default function App() {
           />
         )}
         {view.name === "exam" && store.exam && (
-          <Exam store={store} setStore={setStore} onFinish={finishExam} />
+          <Exam store={store} setStore={setStore} onFinish={finishExam} onQuit={() => setView({ name: "home" })} />
         )}
         {view.name === "podcasts" && <PodcastLibrary onExit={() => setView({ name: "home" })} />}
         {view.name === "challenge" && <Challenge onExit={() => setView({ name: "home" })} />}

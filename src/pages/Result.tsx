@@ -6,6 +6,7 @@ import OriginMark from "../lib/OriginMark";
 import { ChoiceNote, TermsMemo } from "../lib/QuestionParts";
 import Podcast from "../lib/Podcast";
 import { useAltFor, variationSeed, worded } from "../lib/wording";
+import { ChoiceTag, choiceFrame } from "../lib/Verdict";
 
 
 export default function Result({ exam, onExit }: { exam: ExamState; onExit: () => void }) {
@@ -85,11 +86,12 @@ export default function Result({ exam, onExit }: { exam: ExamState; onExit: () =
               {order.map((orig, n) => (
                 <div
                   key={orig}
-                  className={`rounded border p-2 ${orig === q.answerIndex ? "border-green-500 bg-green-50" : orig === picked ? "border-red-500 bg-red-50" : "border-slate-200"}`}
+                  className={`rounded-lg p-2 ${choiceFrame(orig === q.answerIndex, orig === picked)}`}
                 >
-                  {n + 1}. {q.choices[orig]}
-                  {orig === q.answerIndex && <b className="ml-2 text-green-700">正解</b>}
-                  {orig === picked && orig !== q.answerIndex && <b className="ml-2 text-red-700">あなたの回答</b>}
+                  <ChoiceTag isCorrect={orig === q.answerIndex} isPicked={orig === picked} />
+                  <div>
+                    {n + 1}. {q.choices[orig]}
+                  </div>
                   <ChoiceNote q={q} orig={orig} />
                 </div>
               ))}
