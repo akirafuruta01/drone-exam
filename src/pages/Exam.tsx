@@ -11,15 +11,17 @@ import Podcast from "../lib/Podcast";
 import { useAltFor, variationSeed, worded } from "../lib/wording";
 import { PODCAST_EVENT } from "../lib/Podcast";
 import { randomAnim } from "../lib/anim";
+import { QuitButton } from "../lib/AutoAdvance";
 
 interface Props {
   store: Store;
   setStore: Dispatch<SetStateAction<Store>>;
   onFinish: (exam: ExamState) => void;
+  onQuit: () => void;
 }
 
 
-export default function Exam({ store, setStore, onFinish }: Props) {
+export default function Exam({ store, setStore, onFinish, onQuit }: Props) {
   const exam = store.exam!;
   const [now, setNow] = useState(Date.now());
   const paused = !!exam.pausedAt;
@@ -70,7 +72,17 @@ export default function Exam({ store, setStore, onFinish }: Props) {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [exam.current]);
-  const anim = useMemo(() => randomAnim(), [exam.current]);
+  // すぐ解説を出す設定のときだけ、不正解だった問題から移ったらページをめくる動きにする
+  const prevIndex = useRef(exam.current);
+  const anim = useMemo(() => {
+    const prev = prevIndex.current;
+    prevIndex.current = exam.current;
+    const prevQ = prev !== exam.current ? findQuestion(exam.items[prev].id) : undefined;
+    const wrong =
+      !!prevQ && store.settings.examInstantFeedback && exam.answers[prev] !== null && exam.answers[prev] !== prevQ.answerIndex;
+    return randomAnim(wrong);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exam.current]);
 
   const choose = (orig: number) => update({ answers: answers.map((a, k) => (k === current ? orig : a)) });
 
@@ -118,9 +130,17 @@ export default function Exam({ store, setStore, onFinish }: Props) {
           <Clock size={20} /> 残り {mm}:{ss}
           {paused && <span className="ml-1 rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">⏸ 再生中は停止</span>}
         </span>
-        <button onClick={finish} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white">
-          採点する
-        </button>
+        <div className="flex gap-2">
+          <QuitButton
+            label="中断"
+            onClick={() => {
+              if (window.confirm("試験を中断してトップへ戻りますか？（トップの「続きから再開」で戻れます）")) onQuit();
+            }}
+          />
+          <button onClick={finish} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white">
+            採点する
+          </button>
+        </div>
       </div>
 
       {allAnswered && (

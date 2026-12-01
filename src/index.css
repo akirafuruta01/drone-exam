@@ -57,3 +57,15 @@
 @media (prefers-reduced-motion: reduce) {
   [class*="q-anim-"] { animation: none; }
 }
+
+/* 不正解のあとは、本のページをめくるように次の問題を出す */
+.q-anim-page {
+  animation: q-page 0.7s cubic-bezier(0.22, 0.8, 0.3, 1);
+  transform-origin: left center;
+  backface-visibility: hidden;
+}
+@keyframes q-page {
+  0% { opacity: 0.2; transform: perspective(1400px) rotateY(-85deg); box-shadow: -24px 0 40px rgba(15, 23, 42, 0.25); }
+  60% { opacity: 1; box-shadow: -8px 0 20px rgba(15, 23, 42, 0.12); }
+  100% { transform: none; box-shadow: none; }
+}

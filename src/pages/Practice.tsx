@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Star, XCircle } from "lucide-react";
 import { choiceOrder, shuffle } from "../lib/questions";
 import { recordAnswer, toggleBookmark, type Store } from "../lib/storage";
@@ -10,6 +10,7 @@ import { BACKGROUNDS, usePageBackground } from "../lib/background";
 import Podcast from "../lib/Podcast";
 import { worded } from "../lib/wording";
 import { randomAnim } from "../lib/anim";
+import { AutoAdvanceBanner, QuitButton, useAutoAdvance } from "../lib/AutoAdvance";
 
 interface Props {
   title: string;
@@ -42,7 +43,13 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [i]);
-  const anim = useMemo(() => randomAnim(), [i]);
+  const lastWrong = useRef(false);
+  const anim = useMemo(() => randomAnim(lastWrong.current), [i]);
+  // 最後の問題に答えたら、数秒後に自動で結果へ
+  const auto = useAutoAdvance(i === items.length - 1 && picked !== null, 6, () => {
+    setPicked(null);
+    setI(items.length);
+  });
 
   if (i >= items.length) {
     return (
@@ -67,6 +74,7 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
     if (answered) return;
     setPicked(orig);
     const good = orig === q.answerIndex;
+    lastWrong.current = !good;
     if (good) setScore(score + 1);
     setStore(recordAnswer(store, q.id, good));
   };
@@ -77,10 +85,21 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
         <span>
           {title}　{i + 1} / {items.length}
         </span>
-        <button onClick={onExit} className="underline">
-          やめる
-        </button>
+        <QuitButton onClick={onExit} />
       </div>
+
+      {i === items.length - 1 && answered && (
+        <AutoAdvanceBanner
+          countdown={auto.countdown}
+          label="結果を表示します"
+          onStop={auto.stop}
+          onGoNow={() => {
+            setPicked(null);
+            setI(items.length);
+          }}
+          goLabel="結果を見る"
+        />
+      )}
 
       <div key={i} className={`space-y-4 ${anim}`}>
       <div className="rounded-lg bg-white p-5 shadow-sm">

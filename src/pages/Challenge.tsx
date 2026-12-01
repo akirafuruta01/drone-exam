@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, PenLine, XCircle } from "lucide-react";
 import data from "../data/challenge.json";
 import { randomAnim } from "../lib/anim";
 import { BACKGROUNDS, usePageBackground } from "../lib/background";
 import { judgeWritten } from "../lib/judge";
 import { shuffle } from "../lib/questions";
+import { AutoAdvanceBanner, QuitButton, useAutoAdvance } from "../lib/AutoAdvance";
 
 interface WriteItem {
   id: string;
@@ -45,7 +46,12 @@ export default function Challenge({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [i]);
-  const anim = useMemo(() => randomAnim(), [i]);
+  const lastWrong = useRef(false);
+  const anim = useMemo(() => randomAnim(lastWrong.current), [i]);
+  const auto = useAutoAdvance(i === items.length - 1 && result !== null, 6, () => {
+    setResult(null);
+    setI(items.length);
+  });
 
   if (i >= items.length) {
     return (
@@ -64,6 +70,7 @@ export default function Challenge({ onExit }: { onExit: () => void }) {
   const it = items[i];
   const answer = (ok: boolean, given: string) => {
     setResult({ ok, given });
+    lastWrong.current = !ok;
     if (ok) setScore(score + 1);
   };
   const next = () => {
@@ -78,10 +85,21 @@ export default function Challenge({ onExit }: { onExit: () => void }) {
         <span>
           書く・穴埋めチャレンジ　{i + 1} / {items.length}
         </span>
-        <button onClick={onExit} className="underline">
-          やめる
-        </button>
+        <QuitButton onClick={onExit} />
       </div>
+
+      {i === items.length - 1 && result && (
+        <AutoAdvanceBanner
+          countdown={auto.countdown}
+          label="結果を表示します"
+          onStop={auto.stop}
+          onGoNow={() => {
+            setResult(null);
+            setI(items.length);
+          }}
+          goLabel="結果を見る"
+        />
+      )}
 
       <div key={i} className={`space-y-4 ${anim}`}>
         <div className="rounded-lg bg-white p-5 shadow-sm">
