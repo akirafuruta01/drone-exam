@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { CheckCircle2, Clock, Flag, XCircle } from "lucide-react";
 import { findQuestion } from "../lib/questions";
 import type { ExamState, Store } from "../lib/storage";
@@ -74,6 +74,33 @@ export default function Exam({ store, setStore, onFinish }: Props) {
 
   const choose = (orig: number) => update({ answers: answers.map((a, k) => (k === current ? orig : a)) });
 
+  // 全問に答えたら、数秒後に自動で採点する（「見直し」の印がある場合や、再生中・「止める」を押した場合は進まない）
+  const allAnswered = unanswered === 0;
+  const flagged = flags.some(Boolean);
+  const [hold, setHold] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const latest = useRef(exam);
+  latest.current = exam;
+  const autoGo = allAnswered && !flagged && !paused && !hold;
+  useEffect(() => {
+    if (!autoGo) {
+      setCountdown(null);
+      return;
+    }
+    let n = store.settings.examInstantFeedback ? 5 : 3;
+    setCountdown(n);
+    const t = window.setInterval(() => {
+      n -= 1;
+      setCountdown(n);
+      if (n <= 0) {
+        window.clearInterval(t);
+        onFinish(latest.current);
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoGo]);
+
   const finish = () => {
     const msg = unanswered
       ? `未解答が ${unanswered} 問あります。採点しますか？`
@@ -95,6 +122,27 @@ export default function Exam({ store, setStore, onFinish }: Props) {
           採点する
         </button>
       </div>
+
+      {allAnswered && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border-2 border-green-500 bg-green-50 p-3 text-sm" role="status">
+          <span className="font-bold text-green-800">
+            {countdown !== null
+              ? `全問回答しました。${countdown}秒後に採点します`
+              : flagged
+                ? "全問回答しました。「見直し」の印がある問題を確認して、採点してください"
+                : "全問回答しました。準備ができたら採点してください"}
+          </span>
+          {countdown !== null ? (
+            <button onClick={() => setHold(true)} className="shrink-0 rounded-md border border-green-700 px-3 py-1.5 font-bold text-green-800">
+              解説を読む（止める）
+            </button>
+          ) : (
+            <button onClick={() => onFinish(exam)} className="shrink-0 rounded-md bg-green-700 px-3 py-1.5 font-bold text-white">
+              採点する
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="gap-6 md:flex">
         <div key={current} className={`flex-1 space-y-4 ${anim}`}>
