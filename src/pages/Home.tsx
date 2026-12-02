@@ -5,6 +5,7 @@ import { getQuestions, examSpec, PASS_RATE, SESSION_SIZES } from "../lib/questio
 import { isWeak, type Store } from "../lib/storage";
 import { CATEGORIES } from "../lib/types";
 import NewsBar from "../lib/NewsBar";
+import NewsList from "../lib/NewsList";
 
 interface Props {
   store: Store;
@@ -204,6 +205,8 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
           </p>
         )}
       </section>
+
+      <NewsList onOpenPodcast={(id) => go({ name: "podcasts", focus: id })} />
 
       <p className="text-xs leading-relaxed text-slate-500">
         ※ このアプリは国や試験機関の公式アプリではありません。国土交通省「無人航空機の飛行の安全に関する教則」第5版をもとに作っていますが、誤りが含まれる可能性があります。受験の前には、最新の教則や公式の案内も確認してください。学習の記録は、お使いの端末の中だけに保存されます。
