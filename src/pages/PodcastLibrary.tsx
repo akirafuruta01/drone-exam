@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
-import podcasts from "../data/podcasts.json";
 import { PODCAST_EVENT } from "../lib/Podcast";
 import { findQuestion } from "../lib/questions";
 import { categoryName } from "../lib/types";
+import { EPISODES } from "../lib/podcastList";
+import { setNowPlaying } from "../lib/mediaSession";
 
 interface Script {
   id: string;
@@ -16,26 +17,38 @@ const scripts = Object.values(
   import.meta.glob<Script>("../../podcast/scripts/*.json", { eager: true, import: "default" }),
 );
 const byId = new Map(scripts.map((s) => [s.id, s]));
-const episodes = Object.entries(podcasts as Record<string, string>).map(([id, title]) => ({
-  id,
-  title,
-  q: findQuestion(id),
-  script: byId.get(id),
-}));
+const episodes = EPISODES.map((ep) => ({ ...ep, q: findQuestion(ep.id), script: byId.get(ep.id) }));
 
 const announce = (playing: boolean) =>
   window.dispatchEvent(new CustomEvent<boolean>(PODCAST_EVENT, { detail: playing }));
 
 /** ポッドキャストだけを聞ける一覧 */
-export default function PodcastLibrary({ onExit }: { onExit: () => void }) {
+export default function PodcastLibrary({ onExit, focus }: { onExit: () => void; focus?: string }) {
   const players = useRef<(HTMLAudioElement | null)[]>([]);
   const [continuous, setContinuous] = useState(true);
 
+  const playAt = (k: number) => {
+    const a = players.current[k];
+    if (!a) return;
+    a.scrollIntoView({ behavior: "smooth", block: "center" });
+    void a.play();
+  };
   const onPlay = (k: number) => {
     // ほかの話が流れていたら止める
     players.current.forEach((a, j) => j !== k && a && !a.paused && a.pause());
     announce(true);
+    // ロック画面に、タイトルと「前へ・次へ」を出す
+    const a = players.current[k];
+    if (a)
+      setNowPlaying(a, `第${k + 1}話 ${episodes[k].title}`, {
+        previous: k > 0 ? () => playAt(k - 1) : undefined,
+        next: k + 1 < episodes.length ? () => playAt(k + 1) : undefined,
+      });
   };
+  // お知らせから来たときは、その話の所まで動かす
+  useEffect(() => {
+    if (focus) document.getElementById(`ep-${focus}`)?.scrollIntoView({ block: "center" });
+  }, [focus]);
   const onEnded = (k: number) => {
     announce(false);
     const next = players.current[k + 1];
@@ -65,9 +78,14 @@ export default function PodcastLibrary({ onExit }: { onExit: () => void }) {
 
       <ol className="space-y-3">
         {episodes.map((ep, k) => (
-          <li key={ep.id} className="space-y-2 rounded-lg bg-white p-4 shadow-sm">
+          <li
+            key={ep.id}
+            id={`ep-${ep.id}`}
+            className={`space-y-2 rounded-lg bg-white p-4 shadow-sm ${focus === ep.id ? "ring-4 ring-amber-300" : ""}`}
+          >
             <div className="text-xs text-blue-700">
               第{k + 1}話{ep.q ? `・${categoryName(ep.q.category)}` : ""}
+              {ep.date && `・${Number(ep.date.slice(5, 7))}月${Number(ep.date.slice(8, 10))}日公開`}
             </div>
             <div className="font-bold text-blue-950">{ep.title}</div>
             <audio

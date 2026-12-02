@@ -4,6 +4,7 @@ import podcasts from "../data/podcasts.json";
 import { getQuestions, examSpec, PASS_RATE, SESSION_SIZES } from "../lib/questions";
 import { isWeak, type Store } from "../lib/storage";
 import { CATEGORIES } from "../lib/types";
+import NewsBar from "../lib/NewsBar";
 
 interface Props {
   store: Store;
@@ -27,10 +28,12 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
 
   return (
     <div className="space-y-6">
+      <NewsBar onOpen={(id) => go({ name: "podcasts", focus: id })} />
+
       <section className="grid grid-cols-3 gap-3">
         <Stat label="解答済み" value={`${answered} / ${getQuestions().length}`} />
         <Stat
-          label={`直近${recent.length || ""}回の正答率`}
+          label={recent.length ? `直近${recent.length}回の正答率` : "直近の正答率"}
           value={recentRate === null ? "—" : `${recentRate}%`}
         />
         <Stat label="苦手問題" value={`${getQuestions().filter((q) => isWeak(records[q.id])).length}問`} />
@@ -237,7 +240,7 @@ function ModeButton(p: {
         <div className="flex items-center gap-2 font-bold">
           {p.title}
           {p.recommended && (
-            <span className="rounded bg-yellow-400 px-2 py-0.5 text-xs text-blue-950">おすすめ</span>
+            <span className="whitespace-nowrap rounded bg-yellow-400 px-2 py-0.5 text-xs text-blue-950">おすすめ</span>
           )}
         </div>
         <div className="text-sm opacity-80">{p.note}</div>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Headphones } from "lucide-react";
 import podcasts from "../data/podcasts.json";
 import type { Question } from "./types";
+import { setNowPlaying } from "./mediaSession";
 
 const titles = podcasts as Record<string, string>;
 
@@ -34,7 +35,10 @@ export default function Podcast({ q }: { q: Question }) {
         preload="none"
         className="w-full"
         src={`${import.meta.env.BASE_URL}podcast/${q.id}.mp3`}
-        onPlay={() => set(true)}
+        onPlay={(e) => {
+          set(true);
+          setNowPlaying(e.currentTarget, title);
+        }}
         onPause={() => set(false)}
         onEnded={() => set(false)}
       />
