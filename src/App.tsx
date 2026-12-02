@@ -10,6 +10,7 @@ import Exam from "./pages/Exam";
 import Home from "./pages/Home";
 import Practice from "./pages/Practice";
 import Result from "./pages/Result";
+import LicenseCounter from "./lib/LicenseCounter";
 
 export type View =
   | { name: "home" }
@@ -65,7 +66,7 @@ export default function App() {
     <div className="min-h-screen text-slate-800">
       <StudyTimer active={view.name === "practice" || view.name === "exam" || view.name === "result" || view.name === "challenge" || view.name === "podcasts"} />
       <header className="bg-blue-950 text-white">
-        <div className="mx-auto max-w-4xl px-4 py-3">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-2">
           <button
             className="font-bold"
             onClick={() => {
@@ -75,6 +76,7 @@ export default function App() {
           >
             ドローン二等 学科対策
           </button>
+          <LicenseCounter />
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-6">

@@ -1,0 +1,16 @@
+{
+  "note": "技能証明（ドローン国家資格）の保有者数の推定に使う、公表された数。推定は anchor の合計から月ごとの増加分を足し、一等の割合で分ける。",
+  "published": [
+    { "date": "2024-04-10", "first": 1211, "second": 9653 },
+    { "date": "2024-10-31", "first": 2136, "second": 17252 },
+    { "date": "2025-04-30", "first": 2970, "second": 23656 }
+  ],
+  "anchor": { "date": "2026-04-30", "total": 45100, "label": "2026年4月末時点で資格取得者（更新対象者）は45,100名以上と国土交通省が発表" },
+  "monthlyGrowth": 1500,
+  "firstRatio": 0.112,
+  "sources": [
+    { "name": "ドローンジャーナル（2024年4月時点の交付数）", "url": "https://drone-journal.impress.co.jp/docs/series/column20240507-01/1186205.html" },
+    { "name": "Future Dimension（2025年の交付数）", "url": "https://www.fddi.jp/5961" },
+    { "name": "バウンダリ行政書士法人（2026年4月末時点の更新対象者）", "url": "https://boundary.or.jp/aboutdrone/license/3055/" }
+  ]
+}
