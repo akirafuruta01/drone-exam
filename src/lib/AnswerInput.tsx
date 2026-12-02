@@ -15,7 +15,7 @@ const GUIDE: Record<AnswerMode, string> = {
   tap: "正しいと思う選択肢をタップしてください",
   check: "正しいと思うものに1つチェックを入れて、「回答する」を押してください",
   drag: "正しいと思う選択肢を、下の「回答エリア」までドラッグしてください",
-  hold: "正しいと思う選択肢を、ゲージがいっぱいになるまで長押ししてください",
+  hold: "正しいと思う選択肢を長押ししてください（青いゲージがいっぱいになるまで指を離さない）",
 };
 
 interface Props {
@@ -29,7 +29,15 @@ interface Props {
 export default function AnswerInput(props: Props) {
   return (
     <div className="space-y-2">
-      <p className="rounded bg-white/70 px-3 py-1.5 text-sm font-semibold text-blue-900">👉 {GUIDE[props.mode]}</p>
+      {props.mode === "tap" ? (
+        <p className="rounded bg-white/70 px-3 py-1.5 text-sm font-semibold text-blue-900">👉 {GUIDE[props.mode]}</p>
+      ) : (
+        // タップ以外は分かりにくいので、最初の10秒だけ点滅させて目立たせる
+        <p className="guide-blink rounded-lg border-2 border-amber-400 bg-amber-100 px-3 py-2 text-sm font-bold text-amber-900">
+          <span className="guide-finger mr-1 inline-block">👉</span>
+          {GUIDE[props.mode]}
+        </p>
+      )}
       {props.mode === "tap" && <TapMode {...props} />}
       {props.mode === "check" && <CheckMode {...props} />}
       {props.mode === "drag" && <DragMode {...props} />}
@@ -135,7 +143,7 @@ function DragMode({ q, order, onAnswer }: Props) {
       })}
       <div
         ref={zone}
-        className={`flex h-24 items-center justify-center rounded-xl border-4 border-dashed text-sm font-bold transition-colors ${over ? "border-blue-600 bg-blue-100 text-blue-800" : "border-blue-300 bg-white/60 text-blue-500"}`}
+        className={`flex h-24 items-center justify-center rounded-xl border-4 border-dashed text-sm font-bold transition-colors ${over ? "border-blue-600 bg-blue-100 text-blue-800" : "guide-blink-zone border-blue-300 bg-white/60 text-blue-500"}`}
       >
         {over ? "ここで指を離すと回答" : "回答エリア（ここにドラッグ）"}
       </div>
