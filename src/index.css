@@ -79,3 +79,20 @@
   100% { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .verdict-stamp { animation: none; } }
+
+/* タップ以外の答え方の説明：最初の10秒だけ点滅させて目立たせる（1回1秒×10回） */
+.guide-blink { animation: guide-blink 1s ease-in-out 10; }
+@keyframes guide-blink {
+  0%, 100% { background-color: #fef3c7; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { background-color: #fcd34d; box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35); }
+}
+.guide-finger { animation: guide-finger 0.5s ease-in-out 20 alternate; }
+@keyframes guide-finger { from { transform: translateX(0); } to { transform: translateX(6px); } }
+.guide-blink-zone { animation: guide-zone 1s ease-in-out 10; }
+@keyframes guide-zone {
+  0%, 100% { border-color: #93c5fd; }
+  50% { border-color: #f59e0b; background-color: #fef3c7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-blink, .guide-finger, .guide-blink-zone { animation: none; }
+}
