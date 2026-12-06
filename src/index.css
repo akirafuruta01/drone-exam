@@ -96,3 +96,15 @@
 @media (prefers-reduced-motion: reduce) {
   .guide-blink, .guide-finger, .guide-blink-zone { animation: none; }
 }
+
+/* オフライン版のテーマ：背景をうすい緑にし、画面のふちを緑で囲む */
+html.offline body { background-color: #ecfdf5; }
+html.offline body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  box-shadow: inset 0 0 0 4px #059669;
+}
+.need-net { opacity: 0.45; pointer-events: none; }

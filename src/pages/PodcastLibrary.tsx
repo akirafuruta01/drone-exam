@@ -5,6 +5,9 @@ import { findQuestion } from "../lib/questions";
 import { categoryName } from "../lib/types";
 import { EPISODES } from "../lib/podcastList";
 import { setNowPlaying } from "../lib/mediaSession";
+import EpisodeAudio from "../lib/EpisodeAudio";
+import { saveEpisode, useSavedEpisodes } from "../lib/podcastCache";
+import { useOnline } from "../lib/online";
 
 interface Script {
   id: string;
@@ -75,6 +78,7 @@ export default function PodcastLibrary({ onExit, focus }: { onExit: () => void; 
         <input type="checkbox" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
         1話が終わったら、次の話を続けて再生する
       </label>
+      <SaveAll ids={episodes.map((e) => e.id)} />
 
       <ol className="space-y-3">
         {episodes.map((ep, k) => (
@@ -88,14 +92,11 @@ export default function PodcastLibrary({ onExit, focus }: { onExit: () => void; 
               {ep.date && `・${Number(ep.date.slice(5, 7))}月${Number(ep.date.slice(8, 10))}日公開`}
             </div>
             <div className="font-bold text-blue-950">{ep.title}</div>
-            <audio
-              ref={(el) => {
+            <EpisodeAudio
+              id={ep.id}
+              audioRef={(el) => {
                 players.current[k] = el;
               }}
-              controls
-              preload="none"
-              className="w-full"
-              src={`${import.meta.env.BASE_URL}podcast/${ep.id}.mp3`}
               onPlay={() => onPlay(k)}
               onPause={() => announce(false)}
               onEnded={() => onEnded(k)}
@@ -120,5 +121,29 @@ export default function PodcastLibrary({ onExit, focus }: { onExit: () => void; 
       </ol>
       <p className="text-xs text-slate-500">音声：VOICEVOX:青山龍星（詳しい人）／VOICEVOX:玄野武宏（初心者）</p>
     </div>
+  );
+}
+
+/** まだ保存していない話を、まとめてオフライン用に保存する */
+function SaveAll({ ids }: { ids: string[] }) {
+  const saved = useSavedEpisodes();
+  const online = useOnline();
+  const [busy, setBusy] = useState(false);
+  const rest = ids.filter((id) => !saved.includes(id));
+  if (!rest.length)
+    return <p className="rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-800">✓ 全{ids.length}話をオフライン用に保存済みです</p>;
+  return (
+    <button
+      disabled={busy || !online}
+      onClick={async () => {
+        setBusy(true);
+        for (const id of rest) await saveEpisode(id).catch(() => {});
+        setBusy(false);
+      }}
+      className="w-full rounded-lg border-2 border-emerald-600 bg-white py-2.5 text-sm font-bold text-emerald-800 disabled:opacity-40"
+    >
+      {busy ? "保存中…" : `まだ保存していない${rest.length}話を、まとめてオフライン用に保存（約${rest.length}MB）`}
+      {!online && "（ネット接続時のみ）"}
+    </button>
   );
 }
