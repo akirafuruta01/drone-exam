@@ -32,6 +32,7 @@
 ## アプリのしくみ
 
 - Vite + React + TypeScript + Tailwind v4。データは端末の localStorage だけ（サーバーなし）。
+- オフライン対応（PWA）：public/sw.js（アプリの画面とファイルを保存）、public/manifest.webmanifest。ネットがないときは見出しが緑・背景がうすい緑・上に「オフライン版」の帯になる（src/lib/online.ts、index.css の html.offline）。ポッドキャストは「オフライン用に保存」で Cache Storage に保存し、保存済みはスマホの中から再生（src/lib/podcastCache.ts、EpisodeAudio.tsx）。sw.js を大きく変えたら APP_CACHE の版数を上げる。
 - 公開：main に取り込むと、GitHub Actions が GitHub Pages に、Cloudflare Workers Builds が Workers に自動で公開する。
   - Cloudflare のビルドコマンドは `BASE_PATH=/ npm run build`、デプロイは `npx wrangler deploy`（設定は wrangler.jsonc）。
 - 確認：`npm run build`（型チェック込み）。画面の確認は `npx vite preview` と Playwright（スマホ幅で1回）。終わったらサーバーは止める。

@@ -4,6 +4,7 @@ import news from "../data/news.json";
 import { EPISODES } from "./podcastList";
 import { findQuestion } from "./questions";
 import { categoryName } from "./types";
+import { useOnline } from "./online";
 
 type Item = { kind: "drone"; date: string; title: string; body: string; source: string; url: string };
 
@@ -18,6 +19,7 @@ export default function NewsList({
   onOpenLibrary: () => void;
 }) {
   const [more, setMore] = useState(false);
+  const online = useOnline();
   const episodes = EPISODES.map((e, k) => ({ ...e, no: k + 1 })).reverse(); // 新しい順
   const latestDate = episodes.find((e) => e.date)?.date ?? "";
   const items: Item[] = (news as Omit<Item, "kind">[])
@@ -79,8 +81,13 @@ export default function NewsList({
           </div>
           <p className="font-bold text-blue-950">{it.title}</p>
           <p className="leading-relaxed text-slate-700">{it.body}</p>
-          <a href={it.url} target="_blank" rel="noreferrer" className="inline-block text-xs text-blue-800 underline">
-            出典：{it.source}（元の記事を読む）
+          <a
+            href={it.url}
+            target="_blank"
+            rel="noreferrer"
+            className={`inline-block text-xs text-blue-800 underline ${online ? "" : "need-net"}`}
+          >
+            出典：{it.source}（元の記事を読む{online ? "" : "・ネット接続時のみ"}）
           </a>
         </article>
       ))}

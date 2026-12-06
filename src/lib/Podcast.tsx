@@ -3,6 +3,7 @@ import { Headphones } from "lucide-react";
 import podcasts from "../data/podcasts.json";
 import type { Question } from "./types";
 import { setNowPlaying } from "./mediaSession";
+import EpisodeAudio from "./EpisodeAudio";
 
 const titles = podcasts as Record<string, string>;
 
@@ -30,11 +31,8 @@ export default function Podcast({ q }: { q: Question }) {
       <div className="flex items-center gap-2 text-sm font-bold text-blue-900">
         <Headphones size={18} /> ポッドキャストで詳しく聞く：{title}
       </div>
-      <audio
-        controls
-        preload="none"
-        className="w-full"
-        src={`${import.meta.env.BASE_URL}podcast/${q.id}.mp3`}
+      <EpisodeAudio
+        id={q.id}
         onPlay={(e) => {
           set(true);
           setNowPlaying(e.currentTarget, title);

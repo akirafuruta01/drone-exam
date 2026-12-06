@@ -11,6 +11,7 @@ import Home from "./pages/Home";
 import Practice from "./pages/Practice";
 import Result from "./pages/Result";
 import LicenseCounter from "./lib/LicenseCounter";
+import { useOnline } from "./lib/online";
 
 export type View =
   | { name: "home" }
@@ -24,6 +25,11 @@ export type View =
 
 export default function App() {
   const [store, setStore] = useState<Store>(load);
+  // ネットの有無で、見出しの色・背景・帯を切り替える（オフライン版は緑のテーマ）
+  const online = useOnline();
+  useEffect(() => {
+    document.documentElement.classList.toggle("offline", !online);
+  }, [online]);
   const [view, setView] = useState<View>({ name: "home" });
   setCustomQuestions(store.customQuestions);
 
@@ -65,7 +71,7 @@ export default function App() {
   return (
     <div className="min-h-screen text-slate-800">
       <StudyTimer active={view.name === "practice" || view.name === "exam" || view.name === "result" || view.name === "challenge" || view.name === "podcasts"} />
-      <header className="bg-blue-950 text-white">
+      <header className={`text-white transition-colors duration-500 ${online ? "bg-blue-950" : "bg-emerald-900"}`}>
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-2">
           <button
             className="font-bold"
@@ -79,6 +85,14 @@ export default function App() {
           <LicenseCounter />
         </div>
       </header>
+      {!online && (
+        <div role="status" className="bg-emerald-100 px-4 py-2 text-sm text-emerald-900">
+          <div className="mx-auto max-w-4xl">
+            <b>📴 オフライン版で使っています。</b>問題・模擬試験・書く穴埋め・成績・保存したポッドキャストが使えます。
+            「ネット接続時のみ」と書かれたものは、つながると使えます。
+          </div>
+        </div>
+      )}
       <main className="mx-auto max-w-4xl px-4 py-6">
         {view.name === "home" && (
           <Home
