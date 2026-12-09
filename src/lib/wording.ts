@@ -7,10 +7,11 @@ export const useAltFor = (q: Question, index: number) => !!q.alt && hashOf(`alt-
 
 /** 言い換え版を使う場合は、問題文と選択肢を差し替えた問題を返す（正解の位置や解説は同じ） */
 export function worded(q: Question, useAlt: boolean, seed?: number): Question {
-  const base = useAlt && q.alt ? { ...q, question: q.alt.question, choices: q.alt.choices } : q;
-  if (seed === undefined) return base;
-  // さらに、出題のたびに言い回しを少し変える
+  if (seed === undefined) return useAlt && q.alt ? { ...q, question: q.alt.question, choices: q.alt.choices } : q;
   const r = seededRandom(seed);
+  // 材料があれば、半分くらいは聞き方の向きと選択肢の文を組み直す
+  const base = q.pool && r() < 0.5 ? fromPool(q, q.pool, r) : useAlt && q.alt ? { ...q, question: q.alt.question, choices: q.alt.choices } : q;
+  // さらに、出題のたびに言い回しを少し変える
   return {
     ...base,
     question: varyText(base.question, r, true),
@@ -20,3 +21,29 @@ export function worded(q: Question, useAlt: boolean, seed?: number): Question {
 
 /** 模擬試験と結果画面で同じ言い回しにするための数 */
 export const variationSeed = (q: Question, index: number) => hashOf(`vary-${q.id}-${index}`);
+
+const NOT_ANSWER = "正しい記述なので、この問題の答えではありません。";
+
+/** 材料から「正しいものを選ぶ」か「誤っているものを選ぶ」問題を組み立てる（正解の位置は表示時にシャッフル） */
+function fromPool(q: Question, pool: NonNullable<Question["pool"]>, r: () => number): Question {
+  const take = <T,>(list: T[], n: number) => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a.slice(0, n);
+  };
+  const neg = r() < 0.5;
+  const items = neg
+    ? [{ text: take(pool.wrong, 1)[0].text, note: "", ans: true }, ...take(pool.right, 2).map((x) => ({ text: x.text, note: NOT_ANSWER + (x.note ?? ""), ans: false }))]
+    : [{ text: take(pool.right, 1)[0].text, note: "", ans: true }, ...take(pool.wrong, 2).map((x) => ({ text: x.text, note: x.note, ans: false }))];
+  const mixed = take(items, 3);
+  return {
+    ...q,
+    question: neg ? pool.neg : pool.pos,
+    choices: mixed.map((x) => x.text) as Question["choices"],
+    answerIndex: mixed.findIndex((x) => x.ans),
+    choiceNotes: mixed.map((x) => x.note),
+  };
+}
