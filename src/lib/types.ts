@@ -20,6 +20,12 @@ export interface Question {
   terms?: { term: string; meaning: string }[];
   /** 言い換え版（語順や表現を変えた問題文と選択肢。選択肢の並びと意味は元と同じ） */
   alt?: { question: string; choices: [string, string, string] };
+  /**
+   * 文の入れ替え用の材料（あれば、ときどき聞き方を逆にしたり、選択肢を差し替えたりして出す）
+   * pos＝「正しいもの」を選ぶ問題文、neg＝「誤っているもの」を選ぶ問題文
+   * right＝正しい文（2つ以上）、wrong＝誤った文（2つ以上）。note は誤った文の理由
+   */
+  pool?: { pos: string; neg: string; right: { text: string; note?: string }[]; wrong: { text: string; note: string }[] };
 }
 
 export const CATEGORIES: { id: CategoryId; name: string; detail: string }[] = [

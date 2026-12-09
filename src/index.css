@@ -108,3 +108,6 @@ html.offline body::after {
   box-shadow: inset 0 0 0 4px #059669;
 }
 .need-net { opacity: 0.45; pointer-events: none; }
+
+/* 左下の「トップ」ボタンに、いちばん下の内容が隠れないよう余白をとる */
+main { padding-bottom: 5rem; }
