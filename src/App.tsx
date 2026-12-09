@@ -123,6 +123,20 @@ export default function App() {
         )}
         {view.name === "result" && <Result exam={view.exam} onExit={() => setView({ name: "home" })} />}
       </main>
+      {view.name !== "home" && (
+        // どの画面でも、左下にいつも出しておく「トップへ戻る」ボタン
+        <button
+          onClick={() => {
+            if (view.name === "exam" && !window.confirm("試験を中断してトップへ戻りますか？（続きから再開できます）")) return;
+            setView({ name: "home" });
+          }}
+          aria-label="トップへ戻る"
+          className="fixed bottom-4 left-4 z-40 flex items-center gap-1 rounded-full border border-white/60 bg-blue-950/90 px-4 py-2.5 text-sm font-bold text-white shadow-lg backdrop-blur"
+          style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+        >
+          ← トップ
+        </button>
+      )}
     </div>
   );
 }
