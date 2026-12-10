@@ -78,7 +78,7 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
     const good = orig === q.answerIndex;
     lastWrong.current = !good;
     if (good) setScore(score + 1);
-    setStore(recordAnswer(store, q.id, good));
+    if (!q.generated) setStore(recordAnswer(store, q.id, good));
   };
 
   return (
@@ -108,19 +108,19 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
         <div className="mb-2 flex items-center justify-between gap-2 text-xs">
           <span className="text-blue-700">{categoryName(q.category)}</span>
           <div className="flex items-center gap-2">
-            {!q.verified && (
+            {!q.verified && !q.generated && (
               <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">教則と未照合</span>
             )}
-            <button
+            {!q.generated && <button
               onClick={() => setStore(toggleBookmark(store, q.id))}
               aria-label="ブックマーク"
               className={marked ? "text-amber-500" : "text-slate-300"}
             >
               <Star size={22} fill={marked ? "currentColor" : "none"} />
-            </button>
+            </button>}
           </div>
         </div>
-        <p className="font-semibold leading-relaxed">
+        <p className="whitespace-pre-line font-semibold leading-relaxed">
           <OriginMark q={q} />
           {q.question}
         </p>

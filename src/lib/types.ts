@@ -13,7 +13,9 @@ export interface Question {
   verifiedAt: string | null;
   sourceVersion: string | null;
   /** 問題の作り方：kyosoku＝教則の文をほぼそのまま使った問題、original＝AIが考えたオリジナル問題 */
-  origin?: "kyosoku" | "original";
+  origin?: "kyosoku" | "original" | "general";
+  /** 用語モードで、その場で組み立てた問題（引っかけの差し替えなどはしない） */
+  generated?: boolean;
   /** 選択肢ごとの解説（元の並び順。正解の選択肢は空文字） */
   choiceNotes?: string[];
   /** 問題文の下に出す用語メモ */
