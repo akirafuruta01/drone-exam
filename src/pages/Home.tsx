@@ -162,7 +162,7 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
         className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white p-4 text-left text-blue-950 shadow-sm hover:border-blue-400"
       >
         <Database size={18} />
-        <span className="font-semibold">問題データの管理（読み込み・書き出し）</span>
+        <span className="font-semibold">問題データの管理（イマイチの印・読み込み・書き出し）</span>
       </button>
 
       <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
