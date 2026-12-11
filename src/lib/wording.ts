@@ -1,6 +1,7 @@
 import { hashOf } from "./AnswerInput";
 import type { Question } from "./types";
 import { seededRandom, varyText } from "./vary";
+import { asksForCorrect, mutate } from "./distractor";
 
 /** 言い換え版の文章で出すかどうか（およそ50%）。模擬試験と結果画面で同じになるよう、問題と順番から決める */
 export const useAltFor = (q: Question, index: number) => !!q.alt && hashOf(`alt-${q.id}-${index}`) % 2 === 1;
@@ -10,7 +11,9 @@ export function worded(q: Question, useAlt: boolean, seed?: number): Question {
   if (seed === undefined) return useAlt && q.alt ? { ...q, question: q.alt.question, choices: q.alt.choices } : q;
   const r = seededRandom(seed);
   // 材料があれば、半分くらいは聞き方の向きと選択肢の文を組み直す
-  const base = q.pool && r() < 0.5 ? fromPool(q, q.pool, r) : useAlt && q.alt ? { ...q, question: q.alt.question, choices: q.alt.choices } : q;
+  let base = q.pool && r() < 0.5 ? fromPool(q, q.pool, r) : useAlt && q.alt ? { ...q, question: q.alt.question, choices: q.alt.choices } : q;
+  // ハズレの選択肢を1つ、その場で作った引っかけに差し替える（正しいものを選ぶ問題だけ）
+  if (!q.generated && asksForCorrect(base.question) && r() < 0.6) base = withFreshDistractor(base, r);
   // さらに、出題のたびに言い回しを少し変える
   return {
     ...base,
@@ -46,4 +49,17 @@ function fromPool(q: Question, pool: NonNullable<Question["pool"]>, r: () => num
     answerIndex: mixed.findIndex((x) => x.ans),
     choiceNotes: mixed.map((x) => x.note),
   };
+}
+
+/** 正解の文を一か所だけ変えた誤りの文を作り、ハズレの選択肢の1つと入れ替える */
+function withFreshDistractor(q: Question, r: () => number): Question {
+  const m = mutate(q.choices[q.answerIndex], r);
+  if (!m || q.choices.includes(m.text)) return q;
+  const wrongs = [0, 1, 2].filter((i) => i !== q.answerIndex);
+  const k = wrongs[Math.floor(r() * wrongs.length)];
+  const choices = [...q.choices] as Question["choices"];
+  const notes = [...(q.choiceNotes ?? ["", "", ""])];
+  choices[k] = m.text;
+  notes[k] = m.note;
+  return { ...q, choices, choiceNotes: notes };
 }

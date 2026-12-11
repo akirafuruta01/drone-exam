@@ -9,6 +9,7 @@ import AnswerInput, { ANSWER_MODES, type AnswerMode } from "../lib/AnswerInput";
 import { BACKGROUNDS, usePageBackground } from "../lib/background";
 import Podcast from "../lib/Podcast";
 import { worded } from "../lib/wording";
+import FlagButton from "../lib/FlagButton";
 import { randomAnim } from "../lib/anim";
 import { AutoAdvanceBanner, QuitButton, useAutoAdvance } from "../lib/AutoAdvance";
 import { ChoiceTag, choiceFrame, Verdict } from "../lib/Verdict";
@@ -77,7 +78,7 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
     const good = orig === q.answerIndex;
     lastWrong.current = !good;
     if (good) setScore(score + 1);
-    setStore(recordAnswer(store, q.id, good));
+    if (!q.generated) setStore(recordAnswer(store, q.id, good));
   };
 
   return (
@@ -107,19 +108,19 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
         <div className="mb-2 flex items-center justify-between gap-2 text-xs">
           <span className="text-blue-700">{categoryName(q.category)}</span>
           <div className="flex items-center gap-2">
-            {!q.verified && (
+            {!q.verified && !q.generated && (
               <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">教則と未照合</span>
             )}
-            <button
+            {!q.generated && <button
               onClick={() => setStore(toggleBookmark(store, q.id))}
               aria-label="ブックマーク"
               className={marked ? "text-amber-500" : "text-slate-300"}
             >
               <Star size={22} fill={marked ? "currentColor" : "none"} />
-            </button>
+            </button>}
           </div>
         </div>
-        <p className="font-semibold leading-relaxed">
+        <p className="whitespace-pre-line font-semibold leading-relaxed">
           <OriginMark q={q} />
           {q.question}
         </p>
@@ -156,6 +157,7 @@ export default function Practice({ title, questions, store, setStore, onExit }: 
           <p className="leading-relaxed">{q.explanation}</p>
           <p className="text-sm text-slate-500">参照：{q.reference}</p>
               <Podcast q={q} />
+          <FlagButton key={q.id} id={q.id} text={q.question} />
           <button
             onClick={() => {
               setPicked(null);

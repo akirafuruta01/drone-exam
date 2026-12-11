@@ -1,4 +1,5 @@
 import { BookOpen, Clock, Database, Headphones, PenLine, Target, TriangleAlert } from "lucide-react";
+import { makeTermQuiz, TERM_COUNT } from "../lib/termQuiz";
 import type { View } from "../App";
 import podcasts from "../data/podcasts.json";
 import { getQuestions, examSpec, PASS_RATE, SESSION_SIZES } from "../lib/questions";
@@ -125,6 +126,16 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
         </section>
       )}
 
+      <button
+        onClick={() => go({ name: "practice", title: "学科試験に詳しくなるモード", questions: makeTermQuiz(settings.sessionSize) })}
+        className="w-full rounded-lg border-2 border-teal-500 bg-teal-50 p-4 text-left shadow-sm hover:border-teal-600"
+      >
+        <div className="font-semibold text-teal-900">📚 学科試験に詳しくなるモード</div>
+        <div className="text-sm text-teal-800">
+          専門用語を、いろいろな聞き方で（教則の外の知識も含む）・用語{TERM_COUNT}語・同じ出題は1日1回まで
+        </div>
+      </button>
+
       <section>
         <h2 className="mb-2 flex items-center gap-2 font-bold text-blue-950">
           <BookOpen size={18} /> 分野別演習
@@ -162,7 +173,7 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
         className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white p-4 text-left text-blue-950 shadow-sm hover:border-blue-400"
       >
         <Database size={18} />
-        <span className="font-semibold">問題データの管理（読み込み・書き出し）</span>
+        <span className="font-semibold">問題データの管理（イマイチの印・読み込み・書き出し）</span>
       </button>
 
       <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">

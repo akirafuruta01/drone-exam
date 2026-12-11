@@ -4,6 +4,7 @@ import { downloadJson, parseQuestions } from "../lib/importQuestions";
 import { builtinQuestions, getQuestions } from "../lib/questions";
 import type { Store } from "../lib/storage";
 import { CATEGORIES } from "../lib/types";
+import { FlagList } from "../lib/FlagButton";
 
 interface Props {
   store: Store;
@@ -78,6 +79,8 @@ export default function DataManager({ store, setStore, onExit }: Props) {
           教則と照合済み：{getQuestions().filter((q) => q.verified).length} / {getQuestions().length}問
         </div>
       </section>
+
+      <FlagList />
 
       <section className="space-y-3 rounded-lg bg-white p-4 shadow-sm">
         <h2 className="flex items-center gap-2 font-bold text-blue-950">
