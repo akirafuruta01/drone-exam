@@ -2,8 +2,8 @@ import { BookOpen, Clock, Database, Headphones, PenLine, Target, TriangleAlert }
 import { makeTermQuiz, TERM_COUNT } from "../lib/termQuiz";
 import type { View } from "../App";
 import podcasts from "../data/podcasts.json";
-import { getQuestions, examSpec, PASS_RATE, SESSION_SIZES } from "../lib/questions";
-import { isWeak, type Store } from "../lib/storage";
+import { getQuestions, examSpec, newCountOf, NEW_RATIOS, PASS_RATE, pickSession, SESSION_SIZES } from "../lib/questions";
+import { isMastered, isWeak, type Store } from "../lib/storage";
 import { CATEGORIES } from "../lib/types";
 import NewsBar from "../lib/NewsBar";
 import NewsList from "../lib/NewsList";
@@ -23,6 +23,8 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
   const recent = store.recent;
   const recentRate = recent.length ? Math.round((recent.filter(Boolean).length / recent.length) * 100) : null;
   const weak = pool.filter((q) => isWeak(records[q.id]) || bookmarks.includes(q.id));
+  const all = getQuestions();
+  const mastered = all.filter((q) => isMastered(records[q.id])).length;
   const unverified = getQuestions().filter((q) => !q.verified).length;
 
   const setSetting = (k: keyof Store["settings"], v: boolean) =>
@@ -56,7 +58,40 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
           ))}
         </div>
       </section>
-      <p className="-mt-4 text-xs text-slate-500">ミニ模擬試験と分野別演習・弱点克服に使います（本番模擬試験は50問）</p>
+      <section className="-mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+        <span className="font-bold text-blue-950">
+          そのうち新しい問題
+          <span className="block text-xs font-normal text-slate-500">残りは解いたことのある問題の復習</span>
+        </span>
+        <div className="flex gap-1" role="group" aria-label="そのうち新しい問題">
+          {NEW_RATIOS.map((r) => (
+            <button
+              key={r}
+              onClick={() => setStore({ ...store, settings: { ...settings, newRatio: r } })}
+              aria-pressed={settings.newRatio === r}
+              className={`rounded-md px-2.5 py-1.5 font-bold ${settings.newRatio === r ? "bg-blue-900 text-white" : "bg-slate-100 text-blue-900"}`}
+            >
+              {newCountOf(settings.sessionSize, r)}
+            </button>
+          ))}
+        </div>
+      </section>
+      <p className="-mt-4 text-xs text-slate-500">
+        分野別演習に使います（問題数はミニ模擬試験・弱点克服にも。本番模擬試験は50問）。復習は、前回まちがえた問題から順に出ます
+      </p>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+        <div className="flex items-baseline justify-between">
+          <span className="font-bold text-blue-950">身についた問題</span>
+          <span className="font-bold text-green-700">
+            {mastered} / {all.length}問
+          </span>
+        </div>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-green-500" style={{ width: `${(mastered / Math.max(1, all.length)) * 100}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-slate-500">2回続けて正解すると「身についた」に数えます。復習でどんどん増やしましょう</p>
+      </section>
 
       <section className="space-y-3">
         {exam && (
@@ -147,12 +182,12 @@ export default function Home({ store, setStore, go, startExam, resumeExam }: Pro
               <button
                 key={c.id}
                 disabled={!qs.length}
-                onClick={() => go({ name: "practice", title: c.name, questions: qs })}
+                onClick={() => go({ name: "practice", title: c.name, questions: pickSession(qs, records, settings.sessionSize, settings.newRatio) })}
                 className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-400 disabled:opacity-50"
               >
                 <div className="font-semibold text-blue-950">{c.name}</div>
                 <div className="text-sm text-slate-500">
-                  {c.detail}・全{qs.length}問から{Math.min(settings.sessionSize, qs.length)}問
+                  {c.detail}・全{qs.length}問（身についた {qs.filter((q) => isMastered(records[q.id])).length}問・まだ解いていない {qs.filter((q) => !records[q.id]).length}問）
                 </div>
               </button>
             );

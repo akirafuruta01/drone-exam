@@ -64,3 +64,29 @@ export function pickExam(pool: Question[], size = EXAM_SIZE): Question[] {
   picked.push(...shuffle(rest).slice(0, size - picked.length));
   return shuffle(picked);
 }
+
+export const NEW_RATIOS = [0, 0.2, 0.4, 0.6, 1];
+export const newCountOf = (size: number, ratio: number) => Math.round(size * ratio);
+
+/**
+ * 新しい問題と復習の問題を混ぜて、1回分を選ぶ。
+ * 復習は「前回まちがえた → まだ身についていない → 身についた」の順に優先する。
+ * 片方が足りないときは、もう片方で埋める。
+ */
+export function pickSession(
+  pool: Question[],
+  records: Record<string, { lastCorrect: boolean; streak: number }>,
+  size: number,
+  ratio: number,
+): Question[] {
+  const fresh = shuffle(pool.filter((q) => !records[q.id]));
+  const rank = (q: Question) => {
+    const r = records[q.id];
+    return !r.lastCorrect ? 0 : r.streak < 2 ? 1 : 2;
+  };
+  const review = shuffle(pool.filter((q) => records[q.id])).sort((a, b) => rank(a) - rank(b));
+  const wantNew = Math.min(newCountOf(size, ratio), fresh.length);
+  const picked = [...fresh.slice(0, wantNew), ...review.slice(0, size - wantNew)];
+  if (picked.length < size) picked.push(...fresh.slice(wantNew, wantNew + size - picked.length));
+  return shuffle(picked);
+}

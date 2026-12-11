@@ -21,6 +21,8 @@ export interface Settings {
   varyAnswerMode: boolean;
   /** 1回に解く問題数（ミニ模擬試験と分野別演習） */
   sessionSize: 5 | 10 | 15;
+  /** 1回のうち、まだ解いていない新しい問題の割合（残りは復習）。0・0.2・0.4・0.6・1 */
+  newRatio: number;
 }
 
 export interface ExamResult {
@@ -56,7 +58,7 @@ export interface Store {
 const empty = (): Store => ({
   records: {},
   bookmarks: [],
-  settings: { shuffleChoices: true, verifiedOnly: false, examInstantFeedback: true, varyAnswerMode: true, sessionSize: 10 },
+  settings: { shuffleChoices: true, verifiedOnly: false, examInstantFeedback: true, varyAnswerMode: true, sessionSize: 10, newRatio: 0.4 },
   exams: [],
   exam: null,
   customQuestions: [],
@@ -107,6 +109,9 @@ export function recordAnswer(s: Store, id: string, ok: boolean): Store {
     },
   };
 }
+
+/** 身についた問題：2回以上続けて正解している問題 */
+export const isMastered = (r?: QuestionRecord) => !!r && r.streak >= 2;
 
 /** 苦手問題：一度でも間違えて、まだ2回連続正解していない問題 */
 export const isWeak = (r?: QuestionRecord) =>
